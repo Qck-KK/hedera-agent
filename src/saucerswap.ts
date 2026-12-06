@@ -36,8 +36,11 @@ const evm = (id: string, kind: 'token' | 'contract' | 'account') =>
       : AccountId.fromString(id).toEvmAddress());
 
 const { swapRouter, quoterV2, whbarToken } = CONFIG.saucerswap;
-const USDC = CONFIG.pair.quote;
-const FEE = CONFIG.pair.feeTier;
+const USDC = { ...CONFIG.pair.quote };
+let FEE = CONFIG.pair.feeTier;
+export function overridePair(tokenId: string, fee: number, decimals: number) {
+  USDC.id = tokenId; USDC.decimals = decimals; FEE = fee;
+}
 const SLIPPAGE = Number(process.env.MAX_SLIPPAGE_PCT ?? 1) / 100;
 const GAS = Number(process.env.SWAP_GAS ?? 1_000_000);
 
@@ -47,8 +50,8 @@ function encodePath(tokens: string[], fee: number): string {
 }
 
 /** Read-only quote via the mirror node (no gas, no signature). */
-export async function quoteExactInput(tokenIn: string, tokenOut: string, amountIn: bigint): Promise<bigint> {
-  const data = quoter.encodeFunctionData('quoteExactInput', [encodePath([tokenIn, tokenOut], FEE), amountIn]);
+export async function quoteExactInput(tokenIn: string, tokenOut: string, amountIn: bigint, fee = FEE): Promise<bigint> {
+  const data = quoter.encodeFunctionData('quoteExactInput', [encodePath([tokenIn, tokenOut], fee), amountIn]);
   const r = await fetch(`${CONFIG.mirrorNode}/api/v1/contracts/call`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
@@ -61,9 +64,13 @@ export async function quoteExactInput(tokenIn: string, tokenOut: string, amountI
 
 export async function ensureUsdcAssociated(client: Client, associated: boolean) {
   if (associated) return null;
+  return associateToken(client, USDC.id);
+}
+
+export async function associateToken(client: Client, tokenId: string) {
   const tx = await new TokenAssociateTransaction()
     .setAccountId(client.operatorAccountId!)
-    .setTokenIds([USDC.id])
+    .setTokenIds([tokenId])
     .execute(client);
   await tx.getReceipt(client);
   return hashscanTx(tx.transactionId.toString());
