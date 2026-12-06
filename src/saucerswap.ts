@@ -69,6 +69,14 @@ export async function ensureUsdcAssociated(client: Client, associated: boolean) 
   return hashscanTx(tx.transactionId.toString());
 }
 
+/** The account's real EVM address (ECDSA accounts use their key-derived alias;
+ *  the long-zero form makes HTS transfers fail with INVALID_ALIAS_KEY). */
+async function accountEvm(accountId: string): Promise<string> {
+  const r = await fetch(`${CONFIG.mirrorNode}/api/v1/accounts/${accountId}`);
+  const a = (await r.json()) as any;
+  return a.evm_address || evm(accountId, 'account');
+}
+
 const deadline = () => BigInt(Math.floor(Date.now() / 1000) + 300);
 const minOut = (q: bigint) => (q * BigInt(Math.round((1 - SLIPPAGE) * 10_000))) / 10_000n;
 
@@ -80,7 +88,7 @@ export async function swapHbarForUsdc(client: Client, hbar: number): Promise<Swa
   const quoted = await quoteExactInput(whbarToken, USDC.id, amountIn);
   const params = {
     path: encodePath([whbarToken, USDC.id], FEE),
-    recipient: evm(client.operatorAccountId!.toString(), 'account'),
+    recipient: await accountEvm(client.operatorAccountId!.toString()),
     deadline: deadline(),
     amountIn,
     amountOutMinimum: minOut(quoted),
@@ -124,7 +132,7 @@ export async function swapUsdcForHbar(client: Client, usdc: number): Promise<Swa
   const data = router.encodeFunctionData('multicall', [
     [
       router.encodeFunctionData('exactInput', [params]),
-      router.encodeFunctionData('unwrapWHBAR', [0n, evm(me, 'account')]),
+      router.encodeFunctionData('unwrapWHBAR', [0n, await accountEvm(me)]),
     ],
   ]);
   const tx = await new ContractExecuteTransaction()
