@@ -53,8 +53,19 @@ DRY_RUN=false npm run cycle -- --loop 15   # every 15 minutes
 
 ## On-chain evidence (testnet)
 - Agent account: `0.0.11660132`
-- Decision log (HCS): https://hashscan.io/testnet/topic/0.0.11703724
-- Example swap transactions: _see submission / below_
+- Decision log (HCS topic): https://hashscan.io/testnet/topic/0.0.11703724
+- **Agent-decided buy** (decider: DeepSeek-V4-Pro, sized down to 0.5x base because 24h volatility 1.74 > 7d 1.41
+  after a +15.8% day; risk guard approved 1 USDC; swapped USDC -> HBAR on SaucerSwap V2):
+  https://hashscan.io/testnet/transaction/0.0.11660132@1796572826.788613011
+  - its audit record: https://hashscan.io/testnet/transaction/0.0.11660132@1796572829.136837201
+- **Risk guard rejecting a decision** (decider wanted to buy 1 USDC again 3 min later; blocked by cooldown):
+  https://hashscan.io/testnet/transaction/0.0.11660132@1796572985.077569513
+- Funding swaps (HBAR -> USDC, HBAR -> SAUCE):
+  https://hashscan.io/testnet/transaction/0.0.11660132@1796572775.579790153 ,
+  https://hashscan.io/testnet/transaction/0.0.11660132@1796572438.387684785
+
+Note: ECDSA accounts must be paid at their EVM alias address; the long-zero address made the HTS transfer inside the
+pool fail with `INVALID_ALIAS_KEY` (fixed in `src/saucerswap.ts`).
 
 ## Code map
 ```
