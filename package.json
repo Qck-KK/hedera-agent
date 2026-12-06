@@ -7,7 +7,8 @@
     "smoke": "tsx src/smoke.ts",
     "agent": "tsx src/agent.ts",
     "typecheck": "tsc --noEmit",
-    "cycle": "tsx src/cycle.ts"
+    "cycle": "tsx src/cycle.ts",
+    "fund": "tsx src/fund.ts"
   },
   "dependencies": {
     "@hashgraph/hedera-agent-kit": "^4.2.0",
@@ -15,6 +16,7 @@
     "@hiero-ledger/sdk": "^2.91.0",
     "@langchain/openai": "^1.8.6",
     "dotenv": "^18.0.10",
+    "ethers": "^6.17.0",
     "langchain": "^1.6.9",
     "openai": "^7.68.0",
     "zod": "^4.6.7"
